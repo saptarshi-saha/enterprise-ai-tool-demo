@@ -5,7 +5,11 @@ import java.time.Instant;
 public record ApprovalRequest(
         String approvalId,
         String customerId,
+        String orderId,
+        IssueType issueType,
         String description,
-        String status,
-        Instant createdAt
+        ApprovalStatus status,
+        Instant createdAt,
+        Instant updatedAt,
+        String ticketId
 ) {}

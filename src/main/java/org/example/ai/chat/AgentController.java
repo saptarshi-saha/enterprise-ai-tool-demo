@@ -13,7 +13,7 @@ public class AgentController {
     }
 
     @PostMapping("/execute")
-    public String execute(@RequestBody AgentRequest request) {
+    public AgentExecutionResponse execute(@RequestBody AgentRequest request) {
         return agent.execute(request.message());
     }
 

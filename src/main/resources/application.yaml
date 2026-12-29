@@ -2,11 +2,18 @@ spring:
   application:
     name: enterprise-ai-tool-demo
   ai:
-#    openai:
-#      api-key: ${FACTORYAI_API_KEY}
-#      chat:
-#        model: gpt-5-mini
-    ollama:
-      base-url: http://localhost:11434
+    model:
+      chat: openai
+    openai:
+      api-key: ${OPENAI_API_KEY}
       chat:
-        model: qwen3:4b
+        model: gpt-6-luna
+        reasoning-effort: "none"
+#    ollama:
+#      base-url: http://localhost:11434
+#      chat:
+#        model: qwen3:4b
+
+logging:
+  pattern:
+    level: "%5p [executionId=%X{executionId:-none}]"

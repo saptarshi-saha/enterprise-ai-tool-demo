@@ -17,9 +17,11 @@ public class CustomerTools {
             LoggerFactory.getLogger(CustomerTools.class);
 
     private final OrderService orderService;
+    private final ToolRetryExecutor retryExecutor;
 
-    public CustomerTools(OrderService orderService) {
+    public CustomerTools(OrderService orderService, ToolRetryExecutor retryExecutor) {
         this.orderService = orderService;
+        this.retryExecutor = retryExecutor;
     }
 
     @Tool(name = "get_orders",
@@ -33,14 +35,58 @@ public class CustomerTools {
         return orderService.getOrders(customerId);
     }
 
-    @Tool(name = "get_order_status",
-            description = "Get the status and expected delivery date for a specific order")
-    public OrderStatus getOrderStatus(
-            @ToolParam(description = "The unique order ID")
+    @Tool(
+            name = "get_order_status",
+            description = """
+        Get the status of a specific order.
+        Check the success field before using the data.
+        If success is false, inspect the error.
+        """
+    )
+    public ToolResult<OrderStatus> getOrderStatus(
+            @ToolParam(description = "Unique order ID")
             String orderId) {
 
-        log.info("AI TOOL: get_order_status orderId={}", orderId);
+        log.info(
+                "AI TOOL: get_order_status orderId={}",
+                orderId
+        );
 
-        return orderService.getOrderStatus(orderId);
+        if (orderId == null || orderId.isBlank()) {
+
+            return ToolResult.failure(
+                    "INVALID_INPUT",
+                    "Order ID is required",
+                    false
+            );
+        }
+
+        OrderStatus status;
+        try {
+
+            status = retryExecutor.execute(
+                    () -> orderService.getOrderStatus(orderId)
+            );
+
+        } catch (TemporaryToolException ex) {
+
+            return ToolResult.failure(
+                    "SERVICE_UNAVAILABLE",
+                    "Order service is temporarily unavailable",
+                    true
+            );
+        }
+
+        if (status == null
+                || "UNKNOWN".equalsIgnoreCase(status.status())) {
+
+            return ToolResult.failure(
+                    "ORDER_NOT_FOUND",
+                    "The requested order was not found",
+                    false
+            );
+        }
+
+        return ToolResult.success(status);
     }
 }
